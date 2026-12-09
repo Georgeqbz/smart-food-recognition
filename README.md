@@ -153,20 +153,26 @@ python app.py
 
 ## 项目截图
 
-### 首页识别与推荐
-![首页](screenshots/index.png)
+### 首页 · 图片上传与识别结果
+![首页识别](screenshots/home-detect.png)
 
-### 食谱库搜索
-![食谱库](screenshots/recipes.png)
+### 首页 · 热门食材参考
+![首页热门食材](screenshots/home-popular.png)
 
-### 饮食分析
+### 食谱库 · 今日轻食推荐
+![食谱库首页](screenshots/recipes-main.png)
+
+### 食谱库 · 菜谱详情与营养分析
+![菜谱详情](screenshots/recipes-detail.png)
+
+### 饮食分析 · 今日累计与 7 日热量趋势
 ![饮食分析](screenshots/analysis.png)
 
-### AI 助手
-![AI助手](screenshots/ai.png)
-
-### 个人中心与健康档案
+### 个人中心 · 食谱收藏与健康目标
 ![个人中心](screenshots/profile.png)
+
+### AI 助手 · 对话问答
+![AI助手](screenshots/ai.png)
 
 ## 核心实现说明
 
