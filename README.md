@@ -1,6 +1,6 @@
 # 智能食材识别与个性化膳食推荐系统
 
-一个面向减脂人群的 Web 应用，实现从「拍照识别食材 → 查询热量营养 → 推荐低卡菜谱 → 饮食趋势分析 → AI 营养问答」的一体化闭环服务。
+一个面向减脂人群的 Web 应用，实现从「拍照识别食材 → 查询热量营养 → 推荐低卡菜谱 → 饮食趋势分析 → AI 营养问答」的一体化闭环服务，并在个人中心提供健康档案管理，用于记录用户身体数据、计算 BMI 与基础代谢。
 
 用户上传食材图片后，系统调用百度 AI 通用物体识别接口识别食材名称，结合天聚数行营养数据接口获取每 100 克的热量、蛋白质、脂肪和碳水化合物；基于自建的减脂餐库与食材替代映射表推荐低卡菜品；同时提供饮食数据可视化分析和基于大模型的 AI 营养助手。
 
@@ -10,6 +10,7 @@
 - **营养查询**：调用天聚数行接口获取每 100g 营养数据，并设计本地数据库降级方案，接口异常时自动兜底
 - **膳食推荐**：基于规则的模糊匹配，无直接匹配时通过食材替代映射表推荐营养相近的替代菜品
 - **饮食分析**：基于用户历史检测记录，用 ECharts 生成营养比例饼图、最常检测食材柱状图、近 7 天热量趋势折线图，并自动生成健康建议
+- **健康档案**：用户可在个人中心填写性别、年龄、身高、体重、活动水平和当前目标（如减脂、维持等），系统计算 BMI 与基础代谢并保存，作为个性化参考
 - **AI 助手**：本地规则 + 阿里云通义千问大模型的混合模式，本地规则处理个人数据查询，大模型处理开放性饮食问题
 - **用户管理**：注册登录、Session 会话管理、密码加盐哈希存储、历史记录、食谱收藏（支持想吃/做过/拿手标签）
 - **响应式前端**：原生 HTML/CSS/JS，适配 PC 与移动端，包含可拖拽的 AI 助手悬浮按钮
@@ -34,7 +35,7 @@
 ├── templates/
 │   ├── index.html          # 首页：图片上传、识别结果、推荐侧边栏、热门食材
 │   ├── recipes.html        # 食谱库：搜索、结果网格、收藏
-│   ├── profile.html        # 个人中心：收藏管理、历史记录
+│   ├── profile.html        # 个人中心：收藏管理、历史记录、健康档案
 │   ├── analysis.html       # 饮食分析：ECharts 图表与健康建议
 │   └── login.html          # 登录 / 注册
 └── README.md
@@ -66,21 +67,60 @@ werkzeug
 
 ### 3. 配置
 
-在 `app.py` 中配置数据库连接与 API 密钥（**请勿将真实密钥提交到公开仓库**，建议改用环境变量）：
+在 `app.py` 中配置数据库连接与 API 密钥。**以下每一项都需要替换为你自己的真实信息，请勿将真实密钥提交到公开仓库**：
 
 ```python
+# ===== 数据库配置：替换为你自己的 MySQL 信息 =====
 CLOUD_DB_CONFIG = {
-    "host": "your_host",
+    "host": "填你的数据库地址，例如 rm-xxxx.mysql.rds.aliyuncs.com 或 localhost",
+    "port": 3306,  # 默认3306，没改就保留
+    "user": "填你的数据库用户名，例如 root 或 QBflask",
+    "password": "填你的数据库密码",
+    "database": "填你的数据库名，例如 food_db"
+}
+
+# ===== 外部 API 密钥：替换为你自己申请的密钥 =====
+# 百度AI开放平台：https://ai.baidu.com/ 创建应用后获取
+BAIDU_API_KEY = "填你的百度API Key"
+BAIDU_SECRET_KEY = "填你的百度Secret Key"
+
+# 天聚数行：https://www.tianapi.com/ 申请营养数据接口后获取
+TIANAPI_KEY = "填你的天聚数行API Key"
+
+# 阿里云百炼：https://bailian.console.aliyun.com/ 创建API Key
+DASHSCOPE_API_KEY = "填你的阿里云百炼API Key"
+```
+
+**更安全的做法（推荐）**：不要直接把密钥写在代码里，改用环境变量。在运行前设置：
+
+```bash
+# Linux / macOS
+export DB_HOST="你的数据库地址"
+export DB_USER="你的数据库用户名"
+export DB_PASSWORD="你的数据库密码"
+export BAIDU_API_KEY="你的百度API Key"
+export BAIDU_SECRET_KEY="你的百度Secret Key"
+export TIANAPI_KEY="你的天聚API Key"
+export DASHSCOPE_API_KEY="你的阿里云API Key"
+```
+
+然后在 `app.py` 里这样读取：
+
+```python
+import os
+
+CLOUD_DB_CONFIG = {
+    "host": os.environ.get("DB_HOST"),
     "port": 3306,
-    "user": "your_user",
-    "password": "your_password",
+    "user": os.environ.get("DB_USER"),
+    "password": os.environ.get("DB_PASSWORD"),
     "database": "food_db"
 }
 
-BAIDU_API_KEY = "your_baidu_api_key"
-BAIDU_SECRET_KEY = "your_baidu_secret_key"
-TIANAPI_KEY = "your_tianapi_key"
-DASHSCOPE_API_KEY = "your_dashscope_api_key"
+BAIDU_API_KEY = os.environ.get("BAIDU_API_KEY")
+BAIDU_SECRET_KEY = os.environ.get("BAIDU_SECRET_KEY")
+TIANAPI_KEY = os.environ.get("TIANAPI_KEY")
+DASHSCOPE_API_KEY = os.environ.get("DASHSCOPE_API_KEY")
 ```
 
 ### 4. 初始化数据库
@@ -97,7 +137,7 @@ python app.py
 
 ## 数据库设计
 
-系统共设计 8 张数据表：
+系统共设计 8 张基础数据表，另含用户健康档案相关表：
 
 | 表名 | 说明 |
 |------|------|
@@ -109,6 +149,24 @@ python app.py
 | `search_history` | 用户搜索关键词历史 |
 | `hot_searches` | 全局热门搜索统计 |
 | `ingredient_alternatives` | 食材替代映射，预置 200 余条替代关系 |
+| 健康档案相关表 | 存储用户性别、年龄、身高、体重、活动水平、目标状态、BMI、基础代谢等，具体表名以项目实际为准 |
+
+## 项目截图
+
+### 首页识别与推荐
+![首页](screenshots/index.png)
+
+### 食谱库搜索
+![食谱库](screenshots/recipes.png)
+
+### 饮食分析
+![饮食分析](screenshots/analysis.png)
+
+### AI 助手
+![AI助手](screenshots/ai.png)
+
+### 个人中心与健康档案
+![个人中心](screenshots/profile.png)
 
 ## 核心实现说明
 
@@ -126,6 +184,12 @@ python app.py
 2. 命中则随机打乱返回最多 6 条
 3. 未命中则查询 `ingredient_alternatives` 表获取替代食材，用替代食材再次搜索
 4. 返回结果中标记是否使用了替代推荐
+
+### 健康档案
+
+1. 用户在个人中心填写性别、年龄、身高、体重、活动水平和当前目标
+2. 后端根据身高体重计算 BMI，结合性别、年龄、活动水平计算基础代谢
+3. 计算结果与用户填写信息一并保存，供用户查看和后续参考
 
 ### AI 助手混合模式
 
